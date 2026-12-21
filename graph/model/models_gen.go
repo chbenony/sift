@@ -3,10 +3,11 @@
 package model
 
 type Message struct {
-	ID         string `json:"id"`
-	Content    string `json:"content"`
-	StopReason string `json:"stopReason"`
-	Usage      *Usage `json:"usage"`
+	ID             string `json:"id"`
+	Content        string `json:"content"`
+	StopReason     string `json:"stopReason"`
+	Usage          *Usage `json:"usage"`
+	ConversationID string `json:"conversationId"`
 }
 
 type Mutation struct {
@@ -16,8 +17,9 @@ type Query struct {
 }
 
 type SendMessageInput struct {
-	Model   string `json:"model"`
-	Content string `json:"content"`
+	ConversationID *string `json:"conversationId,omitempty"`
+	Model          string  `json:"model"`
+	Content        string  `json:"content"`
 }
 
 type Usage struct {

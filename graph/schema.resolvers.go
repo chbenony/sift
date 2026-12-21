@@ -13,6 +13,7 @@ import (
 	"sift/graph/model"
 	"sift/internal/anthropic"
 	"sift/internal/auth"
+	"sift/internal/conversation"
 	"time"
 
 	jwtmiddleware "github.com/auth0/go-jwt-middleware/v3"
@@ -24,20 +25,49 @@ func (r *mutationResolver) SendMessage(ctx context.Context, input model.SendMess
 	r.wg.Add(1)
 	defer r.wg.Done()
 
+	claims, err := jwtmiddleware.GetClaims[*validator.ValidatedClaims](ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	customClaims, ok := claims.CustomClaims.(*auth.CustomClaims)
+	if !ok {
+		return nil, fmt.Errorf("missing stripe customer claim")
+	}
+
+	var history []conversation.Message
+	if input.ConversationID != nil {
+		conv, err := r.conversationStore.GetConversation(ctx, *input.ConversationID)
+		if err != nil {
+			return nil, err
+		}
+		if conv.OwnerID != customClaims.StripeCustomerID {
+			return nil, conversation.ErrConversationNotFound
+		}
+		history = conv.Messages
+	}
+
 	contentBytes, err := json.Marshal(input.Content)
 	if err != nil {
 		return nil, err
 	}
 
+	anthropicMessages := make([]anthropic.Message, 0)
+
+	for _, h := range history {
+		hBytes, err := json.Marshal(h.Content)
+		if err != nil {
+			return nil, err
+		}
+		anthropicMessages = append(anthropicMessages, anthropic.Message{Role: h.Role, Content: hBytes})
+	}
+
+	anthropicMessages = append(anthropicMessages, anthropic.Message{Role: "user", Content: contentBytes})
+
 	anthropicReq := anthropic.Request{
 		Model:     input.Model,
 		MaxTokens: 1024,
-		Messages: []anthropic.Message{
-			{
-				Role:    "user",
-				Content: contentBytes,
-			},
-		},
+		Messages:  anthropicMessages,
 	}
 
 	body, err := json.Marshal(anthropicReq)
@@ -57,16 +87,6 @@ func (r *mutationResolver) SendMessage(ctx context.Context, input model.SendMess
 		return nil, fmt.Errorf("anthropic request failed with status %d", result.StatusCode)
 	}
 
-	claims, err := jwtmiddleware.GetClaims[*validator.ValidatedClaims](ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	customClaims, ok := claims.CustomClaims.(*auth.CustomClaims)
-	if !ok {
-		return nil, fmt.Errorf("missing stripe customer claim")
-	}
-
 	r.wg.Go(func() {
 		billingCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), billingTimeout)
 		defer cancel()
@@ -82,10 +102,32 @@ func (r *mutationResolver) SendMessage(ctx context.Context, input model.SendMess
 		text += c.Text
 	}
 
+	assistantMessage := conversation.Message{Role: "assistant", Content: text, CreatedAt: time.Now()}
+	userMessage := conversation.Message{Role: "user", Content: input.Content, CreatedAt: time.Now()}
+
+	var conversationID string
+	if input.ConversationID == nil {
+		conv, err := r.conversationStore.CreateConversation(ctx, customClaims.StripeCustomerID, userMessage)
+		if err != nil {
+			return nil, err
+		}
+		conversationID = conv.ConversationID
+	} else {
+		conversationID = *input.ConversationID
+		if err := r.conversationStore.AppendMessage(ctx, conversationID, userMessage); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := r.conversationStore.AppendMessage(ctx, conversationID, assistantMessage); err != nil {
+		return nil, err
+	}
+
 	return &model.Message{
-		ID:         result.Parsed.ID,
-		Content:    text,
-		StopReason: result.Parsed.StopReason,
+		ID:             result.Parsed.ID,
+		ConversationID: conversationID,
+		Content:        text,
+		StopReason:     result.Parsed.StopReason,
 		Usage: &model.Usage{
 			InputTokens:  result.Parsed.Usage.InputTokens,
 			OutputTokens: result.Parsed.Usage.OutputTokens,
