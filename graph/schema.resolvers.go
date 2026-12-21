@@ -87,6 +87,16 @@ func (r *mutationResolver) SendMessage(ctx context.Context, input model.SendMess
 		return nil, fmt.Errorf("anthropic request failed with status %d", result.StatusCode)
 	}
 
+	r.wg.Go(func() {
+		billingCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), billingTimeout)
+		defer cancel()
+		if err := r.reporter.RecordUsage(billingCtx, result.Parsed.ID,
+			customClaims.StripeCustomerID, result.Parsed.Usage.InputTokens,
+			result.Parsed.Usage.OutputTokens); err != nil {
+			log.Printf("failed to record usage: %v", err)
+		}
+	})
+
 	var text string
 	for _, c := range result.Parsed.Content {
 		text += c.Text
@@ -112,16 +122,6 @@ func (r *mutationResolver) SendMessage(ctx context.Context, input model.SendMess
 	if err := r.conversationStore.AppendMessage(ctx, conversationID, assistantMessage); err != nil {
 		return nil, err
 	}
-
-	r.wg.Go(func() {
-		billingCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), billingTimeout)
-		defer cancel()
-		if err := r.reporter.RecordUsage(billingCtx, result.Parsed.ID,
-			customClaims.StripeCustomerID, result.Parsed.Usage.InputTokens,
-			result.Parsed.Usage.OutputTokens); err != nil {
-			log.Printf("failed to record usage: %v", err)
-		}
-	})
 
 	return &model.Message{
 		ID:             result.Parsed.ID,
