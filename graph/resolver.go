@@ -3,6 +3,7 @@ package graph
 import (
 	"sift/internal/anthropic"
 	"sift/internal/billing"
+	"sift/internal/conversation"
 	"sync"
 	"time"
 )
@@ -19,17 +20,19 @@ var usageStart = time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
 const billingTimeout = 10 * time.Second
 
 type Resolver struct {
-	anthropicClient *anthropic.Client
-	reporter        billing.Reporter
-	usageReader     billing.UsageReader
-	wg              *sync.WaitGroup
+	anthropicClient   *anthropic.Client
+	reporter          billing.Reporter
+	usageReader       billing.UsageReader
+	conversationStore conversation.Store
+	wg                *sync.WaitGroup
 }
 
-func NewResolver(client *anthropic.Client, reporter billing.Reporter, usageReader billing.UsageReader, wg *sync.WaitGroup) *Resolver {
+func NewResolver(client *anthropic.Client, reporter billing.Reporter, usageReader billing.UsageReader, conversationStore conversation.Store, wg *sync.WaitGroup) *Resolver {
 	return &Resolver{
-		anthropicClient: client,
-		reporter:        reporter,
-		usageReader:     usageReader,
-		wg:              wg,
+		anthropicClient:   client,
+		reporter:          reporter,
+		usageReader:       usageReader,
+		conversationStore: conversationStore,
+		wg:                wg,
 	}
 }

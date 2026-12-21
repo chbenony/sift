@@ -10,9 +10,11 @@ type Message {
   content: String!
   stopReason: String!
   usage: Usage!
+  conversationId: ID!
 }
 
 input SendMessageInput {
+  conversationId: ID
   model: String!
   content: String!
 }

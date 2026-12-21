@@ -11,6 +11,7 @@ import (
 	"sift/internal/anthropic"
 	"sift/internal/auth"
 	"sift/internal/billing"
+	"sift/internal/conversation"
 	"sync"
 	"syscall"
 	"time"
@@ -63,6 +64,9 @@ func main() {
 	stripeTokensInputMeterId := os.Getenv("STRIPE_INPUT_TOKENS_METER_ID")
 	stripeTokensOutputMeterId := os.Getenv("STRIPE_OUTPUT_TOKENS_METER_ID")
 
+	//Mongodb uri env variable
+	uri := os.Getenv("MONGODB_URI")
+
 	//wait group
 	var wg sync.WaitGroup
 
@@ -88,12 +92,17 @@ func main() {
 		log.Fatalf("failed to create new stripe reporter: %v", err)
 	}
 
+	store, err := conversation.NewMongoStore(context.Background(), uri)
+	if err != nil {
+		log.Fatalf("failed to create new mongo store: %v", err)
+	}
+
 	middleware, err := jwtmiddleware.New(jwtmiddleware.WithValidator(jwtValidator))
 	if err != nil {
 		log.Fatalf("failed to create middleware: %v", err)
 	}
 
-	resolver := graph.NewResolver(anthropicClient, reporter, reporter, &wg)
+	resolver := graph.NewResolver(anthropicClient, reporter, reporter, store, &wg)
 	graphqlHandler := handler.New(graph.NewExecutableSchema(graph.Config{
 		Resolvers: resolver,
 	}))
