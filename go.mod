@@ -4,7 +4,7 @@ go 1.26.5
 
 require (
 	github.com/99designs/gqlgen v0.17.94
-	github.com/auth0/go-jwt-middleware/v3 v3.4.0
+	github.com/auth0/go-jwt-middleware/v3 v3.4.1
 	github.com/google/uuid v1.6.0
 	github.com/stripe/stripe-go/v86 v86.4.2
 	github.com/vektah/gqlparser/v2 v2.5.64
