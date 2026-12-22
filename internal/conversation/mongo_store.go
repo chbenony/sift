@@ -37,7 +37,7 @@ func NewMongoStore(ctx context.Context, uri string) (*MongoStore, error) {
 
 func (m *MongoStore) CreateConversation(ctx context.Context, ownerID string, messages ...Message) (*Conversation, error) {
 	if len(messages) == 0 {
-		return nil, errors.New("messages cannot be empty")
+		return nil, ErrMessagesCannotBeEmpty
 	}
 
 	convoUUID := uuid.NewString()
@@ -71,7 +71,7 @@ func (m *MongoStore) GetConversation(ctx context.Context, conversationID string)
 
 func (m *MongoStore) AppendMessages(ctx context.Context, conversationID string, messages ...Message) error {
 	if len(messages) == 0 {
-		return errors.New("messages cannot be empty")
+		return ErrMessagesCannotBeEmpty
 	}
 
 	update := bson.M{"$push": bson.M{"messages": bson.M{"$each": messages}}}

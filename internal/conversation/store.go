@@ -19,7 +19,10 @@ type Conversation struct {
 	Messages       []Message `bson:"messages"`
 }
 
-var ErrConversationNotFound = errors.New("conversation not found")
+var (
+	ErrConversationNotFound  = errors.New("conversation not found")
+	ErrMessagesCannotBeEmpty = errors.New("messages cannot be empty")
+)
 
 type Store interface {
 	// CreateConversation creates a new conversation owned by the ownerID

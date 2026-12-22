@@ -81,7 +81,7 @@ func TestCreateConversation_MessagesCannotBeEmpty(t *testing.T) {
 	testStore := newTestStore(t)
 	ownerID := uuid.NewString()
 	conversation, err := testStore.CreateConversation(context.Background(), ownerID)
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, ErrMessagesCannotBeEmpty)
 	assert.Nil(t, conversation)
 }
 
@@ -172,7 +172,7 @@ func TestAppendMessages_MessagesCannotBeEmpty(t *testing.T) {
 	testStore := newTestStore(t)
 	conversationID := uuid.NewString()
 	err := testStore.AppendMessages(context.Background(), conversationID)
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, ErrMessagesCannotBeEmpty)
 }
 
 func TestAppendMessages_NotFound(t *testing.T) {
