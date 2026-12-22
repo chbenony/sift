@@ -35,13 +35,13 @@ func NewMongoStore(ctx context.Context, uri string) (*MongoStore, error) {
 	}, nil
 }
 
-func (m *MongoStore) CreateConversation(ctx context.Context, ownerID string, message Message) (*Conversation, error) {
+func (m *MongoStore) CreateConversation(ctx context.Context, ownerID string, messages ...Message) (*Conversation, error) {
 	convoUUID := uuid.NewString()
 	newConversation := Conversation{
 		ConversationID: convoUUID,
 		OwnerID:        ownerID,
 		CreatedAt:      time.Now(),
-		Messages:       []Message{message},
+		Messages:       messages,
 	}
 	_, err := m.collection.InsertOne(ctx, newConversation)
 	if err != nil {
@@ -64,8 +64,8 @@ func (m *MongoStore) GetConversation(ctx context.Context, conversationID string)
 
 }
 
-func (m *MongoStore) AppendMessage(ctx context.Context, conversationID string, message Message) error {
-	update := bson.M{"$push": bson.M{"messages": message}}
+func (m *MongoStore) AppendMessages(ctx context.Context, conversationID string, messages ...Message) error {
+	update := bson.M{"$push": bson.M{"messages": bson.M{"$each": messages}}}
 	result, err := m.collection.UpdateOne(ctx, bson.M{"_id": conversationID}, update)
 	if err != nil {
 		return err
