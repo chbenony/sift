@@ -38,6 +38,11 @@ func newTestStore(t *testing.T) *MongoStore {
 	if err != nil {
 		t.Fatalf("failed to create mongo store: %v", err)
 	}
+	t.Cleanup(func() {
+		if err := store.collection.Database().Client().Disconnect(context.Background()); err != nil {
+			t.Logf("failed to disconnect mongo client: %v", err)
+		}
+	})
 	return store
 }
 
@@ -104,6 +109,13 @@ func TestGetConversation(t *testing.T) {
 		assert.Equal(t, newConversation.Messages[i].Content, actual.Messages[i].Content)
 		assert.Equal(t, newConversation.Messages[i].Role, actual.Messages[i].Role)
 	}
+}
+
+func TestGetConversation_NotFound(t *testing.T) {
+	testStore := newTestStore(t)
+	_, err := testStore.GetConversation(context.Background(), uuid.NewString())
+	assert.ErrorIs(t, err, ErrConversationNotFound)
+
 }
 
 func TestAppendMessages(t *testing.T) {
