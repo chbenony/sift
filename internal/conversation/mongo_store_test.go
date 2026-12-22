@@ -105,3 +105,62 @@ func TestGetConversation(t *testing.T) {
 		assert.Equal(t, newConversation.Messages[i].Role, actual.Messages[i].Role)
 	}
 }
+
+func TestAppendMessages(t *testing.T) {
+	testStore := newTestStore(t)
+	assistantMessage := Message{Role: "assistant", Content: "hi there", CreatedAt: time.Now()}
+	userMessage := Message{Role: "user", Content: "hello", CreatedAt: time.Now()}
+
+	ownerID := uuid.NewString()
+
+	convoUUID := uuid.NewString()
+	newConversation := Conversation{
+		ConversationID: convoUUID,
+		OwnerID:        ownerID,
+		CreatedAt:      time.Now(),
+		Messages:       []Message{userMessage, assistantMessage},
+	}
+	_, err := testStore.collection.InsertOne(context.Background(), newConversation)
+	if err != nil {
+		t.Fatalf("CreateConversation failed with error: %v", err)
+	}
+
+	newMessage := Message{Role: "user", Content: "world", CreatedAt: time.Now()}
+	newAssistantMessage := Message{Role: "assistant", Content: "hello", CreatedAt: time.Now()}
+	err = testStore.AppendMessages(context.Background(), convoUUID, newMessage, newAssistantMessage)
+	if err != nil {
+		t.Fatalf("AppendMessages failed with error: %v", err)
+	}
+
+	var persisted Conversation
+	err = testStore.collection.FindOne(context.Background(),
+		bson.M{"_id": newConversation.ConversationID}).Decode(&persisted)
+	if err != nil {
+		t.Fatalf("FindOne returned error: %v", err)
+	}
+
+	expected := []Message{userMessage, assistantMessage, newMessage, newAssistantMessage}
+
+	assert.Equal(t, len(expected), len(persisted.Messages))
+	for i := range persisted.Messages {
+		assert.Equal(t, expected[i].Content, persisted.Messages[i].Content)
+		assert.Equal(t, expected[i].Role, persisted.Messages[i].Role)
+	}
+}
+
+func TestAppendMessages_NotFound(t *testing.T) {
+	testStore := newTestStore(t)
+
+	ownerID := uuid.NewString()
+	assistantMessage := Message{Role: "assistant", Content: "hi there", CreatedAt: time.Now()}
+	userMessage := Message{Role: "user", Content: "hello", CreatedAt: time.Now()}
+	newConversation := Conversation{
+		ConversationID: uuid.NewString(),
+		OwnerID:        ownerID,
+		CreatedAt:      time.Now(),
+		Messages:       []Message{userMessage, assistantMessage},
+	}
+
+	err := testStore.AppendMessages(context.Background(), uuid.NewString(), newConversation.Messages...)
+	assert.ErrorIs(t, err, ErrConversationNotFound)
+}
