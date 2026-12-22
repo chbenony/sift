@@ -19,14 +19,17 @@ type Conversation struct {
 	Messages       []Message `bson:"messages"`
 }
 
-var ErrConversationNotFound = errors.New("conversation not found")
+var (
+	ErrConversationNotFound  = errors.New("conversation not found")
+	ErrMessagesCannotBeEmpty = errors.New("messages cannot be empty")
+)
 
 type Store interface {
 	// CreateConversation creates a new conversation owned by the ownerID
-	// message is the conversation's first message
-	CreateConversation(ctx context.Context, ownerID string, message Message) (*Conversation, error)
+	// messages seeds the conversation's initial history
+	CreateConversation(ctx context.Context, ownerID string, messages ...Message) (*Conversation, error)
 	// GetConversation retrieves the conversation by the conversationID
 	GetConversation(ctx context.Context, conversationID string) (*Conversation, error)
-	// AppendMessage adds a new message to an existing conversation
-	AppendMessage(ctx context.Context, conversationID string, message Message) error
+	// AppendMessages atomically adds one or more messages to an existing conversation
+	AppendMessages(ctx context.Context, conversationID string, messages ...Message) error
 }

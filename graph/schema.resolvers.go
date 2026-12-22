@@ -107,20 +107,16 @@ func (r *mutationResolver) SendMessage(ctx context.Context, input model.SendMess
 
 	var conversationID string
 	if input.ConversationID == nil {
-		conv, err := r.conversationStore.CreateConversation(ctx, customClaims.StripeCustomerID, userMessage)
+		conv, err := r.conversationStore.CreateConversation(ctx, customClaims.StripeCustomerID, userMessage, assistantMessage)
 		if err != nil {
 			return nil, err
 		}
 		conversationID = conv.ConversationID
 	} else {
 		conversationID = *input.ConversationID
-		if err := r.conversationStore.AppendMessage(ctx, conversationID, userMessage); err != nil {
+		if err := r.conversationStore.AppendMessages(ctx, conversationID, userMessage, assistantMessage); err != nil {
 			return nil, err
 		}
-	}
-
-	if err := r.conversationStore.AppendMessage(ctx, conversationID, assistantMessage); err != nil {
-		return nil, err
 	}
 
 	return &model.Message{
