@@ -49,6 +49,7 @@ function App() {
       );
       if (data.errors) {
         setError(data.errors[0].message);
+        setMessage((current) => current || textToSend);
         return;
       }
       setError(null);
@@ -61,6 +62,7 @@ function App() {
       setConversationId(reply.conversationId);
     } catch (err) {
       setError(err.message);
+      setMessage((current) => current || textToSend);
     } finally {
       setIsSending(false);
     }
