@@ -8,6 +8,7 @@ function App() {
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [error, setError] = useState(null);
+  const [isSending, setIsSending] = useState(false);
   const {
     isAuthenticated,
     isLoading,
@@ -30,13 +31,17 @@ function App() {
   }
 
   async function sendMessage() {
+    const textToSend = message;
+    if (!textToSend || isSending) return;
+    setIsSending(true);
+    setMessage("");
     try {
       const data = await callGraphQL(
         SEND_MESSAGE_QUERY,
         {
           input: {
             model: "claude-haiku-4-5-20251001",
-            content: message,
+            content: textToSend,
             conversationId,
           },
         },
@@ -50,13 +55,14 @@ function App() {
       const reply = data.data.sendMessage;
       setMessages([
         ...messages,
-        { role: "user", content: message },
+        { role: "user", content: textToSend },
         { role: "assistant", content: reply.content },
       ]);
       setConversationId(reply.conversationId);
-      setMessage("");
     } catch (err) {
       setError(err.message);
+    } finally {
+      setIsSending(false);
     }
   }
 
@@ -122,6 +128,7 @@ function App() {
         <button
           className="bg-purple-600 text-white rounded-full px-4 py-2 hover:bg-purple-700"
           onClick={sendMessage}
+          disabled={isSending}
         >
           Send
         </button>
