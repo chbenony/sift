@@ -5,8 +5,10 @@ import { callGraphQL } from "./api";
 function App() {
   const [usage, setUsage] = useState(null);
   const [message, setMessage] = useState("");
-  const [reply, setReply] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [conversationId, setConversationId] = useState(null);
   const [error, setError] = useState(null);
+  const [isSending, setIsSending] = useState(false);
   const {
     isAuthenticated,
     isLoading,
@@ -29,20 +31,40 @@ function App() {
   }
 
   async function sendMessage() {
+    const textToSend = message;
+    if (!textToSend || isSending) return;
+    setIsSending(true);
+    setMessage("");
     try {
       const data = await callGraphQL(
         SEND_MESSAGE_QUERY,
-        { input: { model: "claude-haiku-4-5-20251001", content: message } },
+        {
+          input: {
+            model: "claude-haiku-4-5-20251001",
+            content: textToSend,
+            conversationId,
+          },
+        },
         getAccessTokenSilently,
       );
       if (data.errors) {
         setError(data.errors[0].message);
+        setMessage((current) => current || textToSend);
         return;
       }
       setError(null);
-      setReply(data.data.sendMessage);
+      const reply = data.data.sendMessage;
+      setMessages([
+        ...messages,
+        { role: "user", content: textToSend },
+        { role: "assistant", content: reply.content },
+      ]);
+      setConversationId(reply.conversationId);
     } catch (err) {
       setError(err.message);
+      setMessage((current) => current || textToSend);
+    } finally {
+      setIsSending(false);
     }
   }
 
@@ -108,10 +130,22 @@ function App() {
         <button
           className="bg-purple-600 text-white rounded-full px-4 py-2 hover:bg-purple-700"
           onClick={sendMessage}
+          disabled={isSending}
         >
           Send
         </button>
-        {reply && <p className="text-gray-200">{reply.content}</p>}
+        {messages.map((msg, index) => (
+          <p
+            key={index}
+            className={
+              msg.role == "user"
+                ? "text-purple-300 text-right"
+                : "text-gray-200"
+            }
+          >
+            {msg.content}
+          </p>
+        ))}
         {error && <p className="text-red-400">{error}</p>}
       </div>
     </div>
@@ -131,6 +165,7 @@ const SEND_MESSAGE_QUERY = `
   mutation SendMessage($input: SendMessageInput!) {
     sendMessage(input: $input) {
       id
+      conversationId
       content
       stopReason
       usage {
