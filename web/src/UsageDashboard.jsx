@@ -1,0 +1,70 @@
+function UsageDashboard({ usage }) {
+  const totalTokens = usage ? usage.inputTokens + usage.outputTokens : 0;
+  const inputShare = totalTokens ? usage.inputTokens / totalTokens : 0;
+  const outputShare = totalTokens ? usage.outputTokens / totalTokens : 0;
+
+  return (
+    <div>
+      <div className="flex gap-6 text-center">
+        <div>
+          <p className="text-gray-400 text-sm">Input tokens</p>
+          <p className="text-white text-xl font-semibold">
+            {usage.inputTokens.toLocaleString()}
+          </p>
+        </div>
+        <div>
+          <p className="text-gray-400 text-sm">Output tokens</p>
+          <p className="text-white text-xl font-semibold">
+            {usage.outputTokens.toLocaleString()}
+          </p>
+        </div>
+        <div>
+          <p className="text-gray-400 text-sm">Total tokens</p>
+          <p className="text-white text-xl font-semibold">
+            {totalTokens.toLocaleString()}
+          </p>
+        </div>
+      </div>
+      <div className="flex gap-[2px] h-7 mt-4">
+        <div
+          className="bg-[#338ced] rounded flex items-center"
+          style={{ width: `${inputShare * 100}%` }}
+          tabIndex={0}
+          title={`Input: ${usage.inputTokens.toLocaleString()} tokens (${Math.round(inputShare * 100)}%)`}
+          aria-label={`Input tokens: ${usage.inputTokens.toLocaleString()}, ${Math.round(inputShare * 100)}% of total`}
+        >
+          {inputShare >= 0.15 && (
+            <span className="text-white text-xs font-semibold pl-2">
+              {Math.round(inputShare * 100)}%
+            </span>
+          )}
+        </div>
+        <div
+          className="bg-[#e76624] rounded flex items-center"
+          style={{ width: `${outputShare * 100}%` }}
+          tabIndex={0}
+          title={`Output: ${usage.outputTokens.toLocaleString()} tokens (${Math.round(outputShare * 100)}%)`}
+          aria-label={`Output tokens: ${usage.outputTokens.toLocaleString()}, ${Math.round(outputShare * 100)}% of total`}
+        >
+          {outputShare >= 0.15 && (
+            <span className="text-white text-xs font-semibold pl-2">
+              {Math.round(outputShare * 100)}%
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="flex gap-4 mt-2 text-xs text-gray-400">
+        <span className="flex items-center gap-1">
+          <span className="w-2 h-2 rounded-full bg-[#338ced]"></span>
+          Input
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="w-2 h-2 rounded-full bg-[#e76624]"></span>
+          Output
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export default UsageDashboard;
