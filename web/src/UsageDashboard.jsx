@@ -37,7 +37,7 @@ function UsageDashboard({ usage }) {
             aria-label={`Input tokens: ${usage.inputTokens.toLocaleString()}, ${inputPercent}% of total`}
           >
             {inputShare >= 0.15 && (
-              <span className="text-white text-xs font-semibold pl-2">
+              <span className="text-[#0b0b0b] text-xs font-semibold pl-2">
                 {inputPercent}%
               </span>
             )}
@@ -52,7 +52,7 @@ function UsageDashboard({ usage }) {
             aria-label={`Output tokens: ${usage.outputTokens.toLocaleString()}, ${outputPercent}% of total`}
           >
             {outputShare >= 0.15 && (
-              <span className="text-white text-xs font-semibold pl-2">
+              <span className="text-[#0b0b0b] text-xs font-semibold pl-2">
                 {outputPercent}%
               </span>
             )}
