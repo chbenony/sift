@@ -2,6 +2,8 @@ function UsageDashboard({ usage }) {
   const totalTokens = usage ? usage.inputTokens + usage.outputTokens : 0;
   const inputShare = totalTokens ? usage.inputTokens / totalTokens : 0;
   const outputShare = totalTokens ? usage.outputTokens / totalTokens : 0;
+  const inputPercent = totalTokens ? Math.round(inputShare * 100) : 0;
+  const outputPercent = totalTokens ? 100 - inputPercent : 0;
 
   return (
     <div>
@@ -28,27 +30,27 @@ function UsageDashboard({ usage }) {
       <div className="flex gap-[2px] h-7 mt-4">
         <div
           className="bg-[#338ced] rounded flex items-center"
-          style={{ width: `${inputShare * 100}%` }}
+          style={{ width: `${inputPercent}%` }}
           tabIndex={0}
-          title={`Input: ${usage.inputTokens.toLocaleString()} tokens (${Math.round(inputShare * 100)}%)`}
-          aria-label={`Input tokens: ${usage.inputTokens.toLocaleString()}, ${Math.round(inputShare * 100)}% of total`}
+          title={`Input: ${usage.inputTokens.toLocaleString()} tokens (${inputPercent}%)`}
+          aria-label={`Input tokens: ${usage.inputTokens.toLocaleString()}, ${inputPercent}% of total`}
         >
           {inputShare >= 0.15 && (
             <span className="text-white text-xs font-semibold pl-2">
-              {Math.round(inputShare * 100)}%
+              {inputPercent}%
             </span>
           )}
         </div>
         <div
           className="bg-[#e76624] rounded flex items-center"
-          style={{ width: `${outputShare * 100}%` }}
+          style={{ width: `${outputPercent}%` }}
           tabIndex={0}
-          title={`Output: ${usage.outputTokens.toLocaleString()} tokens (${Math.round(outputShare * 100)}%)`}
-          aria-label={`Output tokens: ${usage.outputTokens.toLocaleString()}, ${Math.round(outputShare * 100)}% of total`}
+          title={`Output: ${usage.outputTokens.toLocaleString()} tokens (${outputPercent}%)`}
+          aria-label={`Output tokens: ${usage.outputTokens.toLocaleString()}, ${outputPercent}% of total`}
         >
           {outputShare >= 0.15 && (
             <span className="text-white text-xs font-semibold pl-2">
-              {Math.round(outputShare * 100)}%
+              {outputPercent}%
             </span>
           )}
         </div>
