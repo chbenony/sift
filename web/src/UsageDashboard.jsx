@@ -30,7 +30,7 @@ function UsageDashboard({ usage }) {
       <div className="flex gap-[2px] h-7 mt-4">
         <div
           className="bg-[#338ced] rounded flex items-center"
-          style={{ width: `${inputPercent}%` }}
+          style={{ width: `${inputShare * 100}%` }}
           tabIndex={0}
           title={`Input: ${usage.inputTokens.toLocaleString()} tokens (${inputPercent}%)`}
           aria-label={`Input tokens: ${usage.inputTokens.toLocaleString()}, ${inputPercent}% of total`}
@@ -43,7 +43,7 @@ function UsageDashboard({ usage }) {
         </div>
         <div
           className="bg-[#e76624] rounded flex items-center"
-          style={{ width: `${outputPercent}%` }}
+          style={{ width: `${outputShare * 100}%` }}
           tabIndex={0}
           title={`Output: ${usage.outputTokens.toLocaleString()} tokens (${outputPercent}%)`}
           aria-label={`Output tokens: ${usage.outputTokens.toLocaleString()}, ${outputPercent}% of total`}
