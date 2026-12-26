@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { callGraphQL } from "./api";
+import UsageDashboard from "./UsageDashboard";
 
 function App() {
   const [usage, setUsage] = useState(null);
@@ -116,11 +117,7 @@ function App() {
         >
           Fetch usage
         </button>
-        {usage && (
-          <p className="text-gray-400">
-            Input: {usage.inputTokens} / Output: {usage.outputTokens}
-          </p>
-        )}
+        {usage && <UsageDashboard usage={usage} />}
         <input
           className="border border-gray-700 bg-gray-800 text-white rounded-md px-3 py-2"
           type="text"
