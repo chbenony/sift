@@ -172,7 +172,7 @@ func (r *queryResolver) AdminUsage(ctx context.Context) ([]*model.AppUsage, erro
 		return nil, err
 	}
 
-	if claims.RegisteredClaims.Subject != adminSubject {
+	if adminSubject == "" || claims.RegisteredClaims.Subject != adminSubject {
 		return nil, fmt.Errorf("not authorized")
 	}
 	end := time.Now().Truncate(time.Minute)
