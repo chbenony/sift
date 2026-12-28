@@ -1,6 +1,7 @@
 package graph
 
 import (
+	"os"
 	"sift/internal/anthropic"
 	"sift/internal/billing"
 	"sift/internal/conversation"
@@ -18,6 +19,19 @@ import (
 var usageStart = time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 const billingTimeout = 10 * time.Second
+
+// adminSubject is the Auth0 sub claim authorized to call adminUsage.
+var adminSubject = os.Getenv("ADMIN_SUBJECT")
+
+// registeredApps is a small, deliberately hardcoded registry of apps whose
+// usage adminUsage reports on. Add a line by hand if a new consumer shows up.
+var registeredApps = []struct {
+	Name             string
+	StripeCustomerID string
+}{
+	{Name: "ecoute", StripeCustomerID: "cus_VWmF1aVWngVL3J"},
+	{Name: "sift", StripeCustomerID: "cus_UxqbpxZxPhUhui"},
+}
 
 type Resolver struct {
 	anthropicClient   *anthropic.Client

@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"os"
 	"sift/graph/model"
 	"sift/internal/anthropic"
 	"sift/internal/auth"
@@ -154,15 +153,6 @@ func (r *queryResolver) Usage(ctx context.Context) (*model.Usage, error) {
 		InputTokens:  input,
 		OutputTokens: output,
 	}, nil
-}
-
-var adminSubject = os.Getenv("ADMIN_SUBJECT")
-var registeredApps = []struct {
-	Name             string
-	StripeCustomerID string
-}{
-	{Name: "ecoute", StripeCustomerID: "cus_VWmF1aVWngVL3J"},
-	{Name: "sift", StripeCustomerID: "cus_UxqbpxZxPhUhui"},
 }
 
 // AdminUsage is the resolver for the adminUsage field.
