@@ -155,6 +155,35 @@ func (r *queryResolver) Usage(ctx context.Context) (*model.Usage, error) {
 	}, nil
 }
 
+// AdminUsage is the resolver for the adminUsage field.
+func (r *queryResolver) AdminUsage(ctx context.Context) ([]*model.AppUsage, error) {
+	claims, err := jwtmiddleware.GetClaims[*validator.ValidatedClaims](ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if adminSubject == "" || claims.RegisteredClaims.Subject != adminSubject {
+		return nil, fmt.Errorf("not authorized")
+	}
+	end := time.Now().Truncate(time.Minute)
+	results := make([]*model.AppUsage, 0, len(registeredApps))
+
+	for _, app := range registeredApps {
+		input, output, err := r.usageReader.GetUsage(ctx, app.StripeCustomerID, usageStart, end)
+		if err != nil {
+			return nil, err
+		}
+		results = append(results, &model.AppUsage{
+			Name: app.Name,
+			Usage: &model.Usage{
+				InputTokens:  input,
+				OutputTokens: output,
+			},
+		})
+	}
+	return results, nil
+}
+
 // Mutation returns MutationResolver implementation.
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 

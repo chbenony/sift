@@ -19,8 +19,14 @@ input SendMessageInput {
   content: String!
 }
 
+type AppUsage {
+  name: String!
+  usage: Usage!
+}
+
 type Query {
   usage: Usage!
+  adminUsage: [AppUsage!]!
 }
 
 type Mutation {
